@@ -1,0 +1,49 @@
+from sklearn.pipeline import Pipeline
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import train_test_split, cross_validate, StratifiedKFold
+
+from src.data import load_application, split_xy
+from src.features import build_preprocessor
+
+
+DATA_PATH = "data/raw/application_train_dated"
+
+def build_pipeline(X) -> Pipeline:
+    """Preprocessor + logistic regression."""
+
+    model = Pipeline([
+        ("preprocessor",build_preprocessor(X)),
+        ("clf",LogisticRegression(max_iter=1000))
+    ])
+
+    return model
+
+def main():
+    # 1
+    df = load_application(DATA_PATH)
+    X, y = split_xy(df)
+
+    # 2
+    X_train, X_test, y_train, y_test = train_test_split(X , y, test_size=0.20, random_state=42, stratify=y)
+
+    # 3
+    model = build_pipeline(X_train)
+
+    # 4
+    cv=StratifiedKFold(n_splits=5, random_state=42, shuffle=True)
+    res_lr = cross_validate(model, 
+                            X_train, 
+                            y_train, 
+                            cv=cv,
+                            scoring = ["roc_auc","average_precision"],
+                            return_train_score=True,
+                            n_jobs=1)
+
+    # 5
+    for key in ["train_roc_auc", "test_roc_auc", "train_average_precision", "test_average_precision"]:
+        s = res_lr[key]
+        print(f"{key}: {s.mean():.3f} ± {s.std():.3f}")
+
+if __name__ == "__main__":
+    main()
+
