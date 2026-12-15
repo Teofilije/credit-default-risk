@@ -1,7 +1,8 @@
+import pandas as pd
 import numpy as np
 import pytest
 from src.data import load_application, split_xy, TARGET, ID_COL
-from src.features import build_preprocessor
+from src.features import build_preprocessor, flag_days_employed
 from src.train import build_pipeline
 
 DATA_PATH = "data/raw/application_train_dated"
@@ -44,3 +45,13 @@ def test_target_and_id_not_in_X(df):
     X, _ = split_xy(df)
     assert TARGET not in X.columns
     assert ID_COL not in X.columns
+
+def test_flag_days_employed():
+    df = pd.DataFrame({"DAYS_EMPLOYED": [-100, 365243, -50]})
+    out = flag_days_employed(df)
+    # assert 1: u out["DAYS_EMPLOYED"] nema 365243
+    assert 365243 not in out["DAYS_EMPLOYED"].tolist()
+    # assert 2: out["DAYS_EMPLOYED_ANOM"] je [0, 1, 0]  (uporedi .tolist() sa listom)
+    assert out["DAYS_EMPLOYED_ANOM"].tolist() == [0,1,0]
+    # assert 3: df["DAYS_EMPLOYED"] i dalje sadrži 365243 (original nije menjan)
+    assert 365243 in df["DAYS_EMPLOYED"].tolist()

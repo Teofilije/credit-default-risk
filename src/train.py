@@ -3,18 +3,21 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import train_test_split, cross_validate, StratifiedKFold
 
 from src.data import load_application, split_xy
-from src.features import build_preprocessor
+from src.features import build_preprocessor, flag_days_employed
+from sklearn.preprocessing import FunctionTransformer
 
 
 DATA_PATH = "data/raw/application_train_dated"
 
-def build_pipeline(X) -> Pipeline:
-    """Preprocessor + logistic regression."""
+def build_pipeline(X, days_anom=False, add_indicator=False) -> Pipeline:
+    """Optional Days_employed_flag + preprocessor + logistic regression."""
+    steps = []
+    if days_anom:
+        steps.append(("days_anom", FunctionTransformer(flag_days_employed)))
+    steps.append(("preprocessor", build_preprocessor(X,add_indicator=add_indicator)))
+    steps.append(("clf", LogisticRegression(max_iter=1000)))
 
-    model = Pipeline([
-        ("preprocessor",build_preprocessor(X)),
-        ("clf",LogisticRegression(max_iter=1000))
-    ])
+    model = Pipeline(steps)
 
     return model
 
