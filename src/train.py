@@ -9,13 +9,16 @@ from sklearn.preprocessing import FunctionTransformer
 
 DATA_PATH = "data/raw/application_train_dated"
 
-def build_pipeline(X, days_anom=True, add_indicator=True, log_amt=False) -> Pipeline:
-    """Optional Days_employed_flag + preprocessor + logistic regression."""
+def build_pipeline(X, days_anom=True, add_indicator=True, log_amt=False, clf = None) -> Pipeline:
+    """Optional DAYS_EMPLOYED flag + preprocessor + classifier (default: logistic regression)."""
     steps = []
     if days_anom:
         steps.append(("days_anom", FunctionTransformer(flag_days_employed)))
     steps.append(("preprocessor", build_preprocessor(X,add_indicator=add_indicator, log_amt=log_amt)))
-    steps.append(("clf", LogisticRegression(max_iter=1000)))
+    if clf is None:
+        clf = LogisticRegression(max_iter=1000)
+    steps.append(("clf", clf))
+    
 
     model = Pipeline(steps)
 
