@@ -4,6 +4,9 @@ import pytest
 from src.data import load_application, split_xy, TARGET, ID_COL
 from src.features import build_preprocessor, flag_days_employed
 from src.train import build_pipeline
+import numpy as np
+import joblib
+from src.train import choose_threshold, build_pipeline
 
 DATA_PATH = "data/raw/application_train_dated"
 
@@ -55,3 +58,33 @@ def test_flag_days_employed():
     assert out["DAYS_EMPLOYED_ANOM"].tolist() == [0,1,0]
     # assert 3: df["DAYS_EMPLOYED"] i dalje sadrži 365243 (original nije menjan)
     assert 365243 in df["DAYS_EMPLOYED"].tolist()
+
+def test_choose_threshold():
+    y = np.array([1, 0, 0, 1, 0, 0, 0, 1, 0, 0])
+    p = np.array([0.8, 0.3, 0.1, 0.4, 0.6, 0.2, 0.05, 0.15, 0.25, 0.1])
+    t = choose_threshold(y, p)
+    def cost(prag):
+        pred = p >= prag
+        FN = ((pred == 0) & (y == 1)).sum()
+        FP = ((pred == 1) & (y == 0)).sum()
+        return 5 * FN + FP
+
+    assert cost(t) <= cost(0.5)
+    assert 0 < t < 1
+
+def test_model_save_load(tmp_path):
+    rng = np.random.default_rng(0)
+    X = pd.DataFrame({
+        "a": rng.normal(size=50),
+        "b": rng.normal(size=50),
+    })
+    y = np.array([1] * 10 + [0] * 40)
+
+    model = build_pipeline(X, days_anom=False)
+    model.fit(X, y)
+
+    putanja = tmp_path / "model.joblib"
+    joblib.dump(model, putanja)
+    ucitan = joblib.load(putanja)
+
+    assert np.allclose(model.predict_proba(X), ucitan.predict_proba(X))
